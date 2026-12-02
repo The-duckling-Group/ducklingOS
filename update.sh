@@ -535,11 +535,12 @@ main() {
     if [ -n "$theme_url" ] && { [ "$INSTALL_MODE" -eq 1 ] || [ "$FORCE_UPDATE" -eq 1 ] || [ "$theme_ver" != "$current_theme_ver" ]; }; then
         ui_progress_bar 4 5 "Phase 4/5: Deploying ducklingOS KDE Plasma Theme..." "Setting up Obsidian panel, wallpapers, icon themes & start menu"
         local theme_archive="/tmp/ducklingos-kde-theme.tar.gz"
-        rm -f "$theme_archive"
+        local host_theme_archive="${TARGET_ROOT}${theme_archive}"
+        rm -f "$host_theme_archive"
         run_step "Downloading KDE Theme (v${theme_ver})" \
             curl -fSL --retry 3 --retry-delay 2 "$theme_url" -o "$theme_archive"
 
-        if [ ! -s "$theme_archive" ]; then
+        if [ ! -s "$host_theme_archive" ]; then
             echo "Error: Failed to download KDE theme from: $theme_url" >&2
             return 1
         fi
