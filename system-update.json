@@ -8,7 +8,7 @@
   "kde_theme": {
     "version": "1.0.0",
     "name": "ducklingos-1-obsidian",
-    "url": "https://github.com/the-duckling-group/ducklingOS/releases/download/v1.0.0/ducklingos-kde-theme.tar.gz"
+    "url": "https://github.com/the-duckling-group/ducklingOS/releases/latest/download/ducklingos-kde-theme.tar.gz"
   },
   "packages": {
     "pacman": {
