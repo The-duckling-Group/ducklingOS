@@ -381,8 +381,8 @@ ui_cmd() {
             sleep 0.1
         done
 
-        wait "$pid"
-        local status=$?
+        local status=0
+        wait "$pid" || status=$?
         printf "\033[?25h"
         if [ $status -ne 0 ]; then
             printf "\r\033[K${lpad}\033[38;2;248;113;113m[✗]\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
@@ -1081,10 +1081,14 @@ step_install() {
         )
     fi
 
-    # Add ducklingRepo to live environment pacman.conf
+    # Add ducklingRepo to live environment pacman.conf once the repo DB is live
     if [ "$DEV_MODE" -eq 0 ] && [ -f /etc/pacman.conf ]; then
+        local repo_arch
+        repo_arch=$(uname -m)
         if ! grep -q "^\[ducklingRepo\]" /etc/pacman.conf; then
-            printf '\n[ducklingRepo]\nSigLevel = Optional TrustAll\nServer = https://the-duckling-group.github.io/ducklingRepo/$arch\n' >> /etc/pacman.conf
+            if curl -fsI --max-time 5 "https://the-duckling-group.github.io/ducklingRepo/${repo_arch}/ducklingRepo.db" >/dev/null 2>&1; then
+                printf '\n[ducklingRepo]\nSigLevel = Optional TrustAll\nServer = https://the-duckling-group.github.io/ducklingRepo/$arch\n' >> /etc/pacman.conf
+            fi
         fi
     fi
 
