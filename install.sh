@@ -794,19 +794,8 @@ step_storage() {
     fi
 
     if [ "$TARGET_PARTITION_MODE" = "auto" ]; then
-        local fs_choice
-        fs_choice=$(ui_choose "Filesystem" \
-            "btrfs (Recommended - Subvolumes, Snapshots, zstd compression)" \
-            "ext4 (Standard Classic Linux Filesystem)")
-
-        if [[ "$fs_choice" == *"btrfs"* ]]; then
-            TARGET_FILESYSTEM="btrfs"
-            BTRFS_SUBVOLUMES=1
-        else
-            TARGET_FILESYSTEM="ext4"
-            BTRFS_SUBVOLUMES=0
-        fi
-
+        TARGET_FILESYSTEM="btrfs"
+        BTRFS_SUBVOLUMES=1
         SWAP_TYPE="zram"
     fi
 
