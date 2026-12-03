@@ -499,6 +499,13 @@ main() {
         fi
     fi
 
+    # Ensure ducklingRepo is configured in pacman.conf
+    local pacman_conf="${TARGET_ROOT}/etc/pacman.conf"
+    if [ -f "$pacman_conf" ] && ! grep -q "^\[ducklingRepo\]" "$pacman_conf"; then
+        run_step "Adding ducklingRepo to pacman.conf" \
+            bash -c "printf '\n[ducklingRepo]\nSigLevel = Optional TrustAll\nServer = https://the-duckling-group.github.io/ducklingRepo/\$arch\n' >> '$pacman_conf'"
+    fi
+
     # Phase 1: Base System / Upgrade
     if [ "$INSTALL_MODE" -eq 1 ]; then
         ui_progress_bar 1 4 "Phase 1/4: Synchronizing Package Databases..." "Updating repositories on target system"

@@ -1081,6 +1081,13 @@ step_install() {
         )
     fi
 
+    # Add ducklingRepo to live environment pacman.conf
+    if [ "$DEV_MODE" -eq 0 ] && [ -f /etc/pacman.conf ]; then
+        if ! grep -q "^\[ducklingRepo\]" /etc/pacman.conf; then
+            printf '\n[ducklingRepo]\nSigLevel = Optional TrustAll\nServer = https://the-duckling-group.github.io/ducklingRepo/$arch\n' >> /etc/pacman.conf
+        fi
+    fi
+
     ui_cmd "Installing your new favorite features" \
         pacstrap -K "$MOUNT_POINT" "${base_pkgs[@]}"
 
