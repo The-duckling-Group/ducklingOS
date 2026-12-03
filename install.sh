@@ -367,13 +367,28 @@ ui_cmd() {
         sleep 0.15 2>/dev/null || true
         return 0
     else
-        echo -e "${lpad}\033[38;2;245;224;66m❯\033[0m \033[38;2;226;232;240m$cmd_desc\033[0m"
-        "${cmd[@]}"
+        local log_file="/tmp/duckling-install.log"
+        local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+        local i=0
+        "${cmd[@]}" >> "$log_file" 2>&1 &
+        local pid=$!
+
+        while kill -0 "$pid" 2>/dev/null; do
+            local ch="${spin:$((i % 10)):1}"
+            printf "\r${lpad}\033[38;2;245;224;66m%s\033[0m \033[38;2;226;232;240m%s\033[0m" "$ch" "$cmd_desc"
+            i=$((i + 1))
+            sleep 0.1
+        done
+
+        wait "$pid"
         local status=$?
         if [ $status -ne 0 ]; then
-            ui_error "Failed with exit code $status: ${cmd[*]}"
+            printf "\r${lpad}\033[38;2;248;113;113m✗\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
+            ui_error "Failed with exit code $status. Last log lines:"
+            tail -n 15 "$log_file" 2>/dev/null || true
             return $status
         fi
+        printf "\r${lpad}\033[38;2;74;222;128m✓\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
         return 0
     fi
 }
@@ -811,19 +826,7 @@ step_storage() {
             BTRFS_SUBVOLUMES=0
         fi
 
-        local swap_choice
-        swap_choice=$(ui_choose "Swap Configuration" \
-            "zram (Recommended: compressed RAM, prolongs SSD life)" \
-            "swapfile-4g (4 GB dedicated swap file)" \
-            "swapfile-8g (8 GB dedicated swap file)" \
-            "none (No swap)")
-
-        case "$swap_choice" in
-            "zram"*)        SWAP_TYPE="zram" ;;
-            "swapfile-4g"*) SWAP_TYPE="swapfile"; SWAP_SIZE="4G" ;;
-            "swapfile-8g"*) SWAP_TYPE="swapfile"; SWAP_SIZE="8G" ;;
-            "none"*)        SWAP_TYPE="none" ;;
-        esac
+        SWAP_TYPE="zram"
     fi
 
     ui_footer_hint
@@ -843,20 +846,7 @@ step_software() {
         return 0
     fi
 
-    local kernel_choice
-    kernel_choice=$(ui_choose "Linux Kernel" \
-        "linux-zen (Recommended - Low Latency & Desktop Optimized)" \
-        "linux (Standard Upstream Linux Kernel)" \
-        "linux-lts (Long Term Support - Maximum Stability)")
-
-    case "$kernel_choice" in
-        "linux-zen"*) SYSTEM_KERNEL="linux-zen" ;;
-        "linux ("*)   SYSTEM_KERNEL="linux" ;;
-        "linux-lts"*) SYSTEM_KERNEL="linux-lts" ;;
-        *)            SYSTEM_KERNEL="linux-zen" ;;
-    esac
-
-    echo ""
+    SYSTEM_KERNEL="linux-zen"
 
     local gaming_choice
     gaming_choice=$(ui_choose "Install Gaming Suite (Steam, Proton, Heroic, Lutris, GameMode)?" \
