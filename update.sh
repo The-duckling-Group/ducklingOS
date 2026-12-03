@@ -650,12 +650,8 @@ main() {
     ui_progress_bar 5 5 "Phase 5/5: Finalizing Setup State..." "Recording updated version tag"
     if [ "$DEV_MODE" -eq 0 ]; then
         mkdir -p "$LOCAL_STATE_DIR"
+        printf '%s\n' "$REMOTE_JSON" > "$LOCAL_STATE_FILE"
     fi
-
-    run_step "Recording release manifest to ${LOCAL_STATE_FILE}" \
-        bash -c "cat <<EOF > '${LOCAL_STATE_FILE}'
-${REMOTE_JSON}
-EOF"
 
     # Completion Screen
     ui_screen_header "Setup Complete" 16
