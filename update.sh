@@ -503,11 +503,11 @@ main() {
     if [ "$INSTALL_MODE" -eq 1 ]; then
         ui_progress_bar 1 4 "Phase 1/4: Synchronizing Package Databases..." "Updating repositories on target system"
         run_step "Synchronizing repositories" \
-            pacman -Sy --noconfirm
+            /usr/bin/pacman -Sy --noconfirm
     else
         ui_progress_bar 1 4 "Phase 1/4: Upgrading Base System & Repositories..." "Synchronizing Arch Linux package databases"
         run_step "Updating Arch mirrors & system packages" \
-            pacman -Syu --noconfirm --needed
+            /usr/bin/pacman -Syu --noconfirm --needed
     fi
 
     # Phase 2: Installing/Updating Core Applications from Release JSON
@@ -518,7 +518,7 @@ main() {
     ui_progress_bar 2 4 "$phase2_title" "Installing specified release applications"
     if [ ${#PACMAN_APPS[@]} -gt 0 ]; then
         run_step "Installing Pacman apps (${PACMAN_APPS[*]})" \
-            pacman -S --needed --noconfirm "${PACMAN_APPS[@]}"
+            /usr/bin/pacman -S --needed --noconfirm "${PACMAN_APPS[@]}"
     fi
 
     # Phase 3: AUR Packages
@@ -675,5 +675,9 @@ main() {
         read -r _ || true
     fi
 }
+
+if [ "$DEV_MODE" -eq 0 ] && [ "$EUID" -ne 0 ] && [ -z "$TARGET_ROOT" ]; then
+    exec sudo "$0" "$@"
+fi
 
 main "$@"
