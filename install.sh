@@ -1337,8 +1337,7 @@ chmod +x '${MOUNT_POINT}/usr/local/bin/pacman'"
         if [ "$DEV_MODE" -eq 1 ]; then
             update_cmd+=( "--dev" "--test-preset" )
         fi
-        ui_cmd "Executing ducklingOS Updater (--install mode)" \
-            "${update_cmd[@]}"
+        "${update_cmd[@]}"
     else
         ui_warn "ducklingos-update not found. Skipping initial update app rollout phase."
     fi
