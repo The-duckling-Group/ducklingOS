@@ -583,6 +583,9 @@ main() {
             if [ -f "$theme_base/assets/duckling.png" ]; then
                 cp "$theme_base/assets/duckling.png" "${target_root}/usr/share/pixmaps/duckling.png"
                 chmod 644 "${target_root}/usr/share/pixmaps/duckling.png"
+            elif [ ! -f "${target_root}/usr/share/pixmaps/duckling.png" ]; then
+                curl -fsSL "https://raw.githubusercontent.com/'"${DUCKLINGOS_REPO}"'/main/assets/duckling.png" -o "${target_root}/usr/share/pixmaps/duckling.png" 2>/dev/null || true
+                chmod 644 "${target_root}/usr/share/pixmaps/duckling.png" 2>/dev/null || true
             fi
 
             # 2. Deploy Wallpapers globally
@@ -614,7 +617,7 @@ main() {
             # 5. Extract Icon Themes globally if present
             mkdir -p "${target_root}/usr/share/icons"
             if [ -f "$theme_base/General/icon-themes.tgz" ]; then
-                tar -xzf "$theme_base/General/icon-themes.tgz" -C "${target_root}/usr/share/icons/" 2>/dev/null || true
+                tar -xzf "$theme_base/General/icon-themes.tgz" --strip-components=1 -C "${target_root}/usr/share/icons/" 2>/dev/null || true
             fi
 
             # 6. Deploy to /etc/skel for any future created users
@@ -622,6 +625,7 @@ main() {
             mkdir -p "${target_root}/etc/skel/.local/share"
             if [ -d "$theme_base/DE/xdg-config" ]; then
                 cp -r "$theme_base/DE/xdg-config/"* "${target_root}/etc/skel/.config/" 2>/dev/null || true
+                sed -i 's|/home/duckling/Downloads/duckling.png|/usr/share/pixmaps/duckling.png|g' "${target_root}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
             fi
             if [ -d "$theme_base/DE/xdg-data" ]; then
                 cp -r "$theme_base/DE/xdg-data/"* "${target_root}/etc/skel/.local/share/" 2>/dev/null || true
@@ -635,6 +639,7 @@ main() {
                         user_dest="${target_root}${u_home}"
                         mkdir -p "$user_dest/.config" "$user_dest/.local/share"
                         cp -r "$theme_base/DE/xdg-config/"* "$user_dest/.config/" 2>/dev/null || true
+                        sed -i 's|/home/duckling/Downloads/duckling.png|/usr/share/pixmaps/duckling.png|g' "$user_dest/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
                         cp -r "$theme_base/DE/xdg-data/"* "$user_dest/.local/share/" 2>/dev/null || true
                         chown -R "${u_uid}:${u_uid}" "$user_dest/.config" "$user_dest/.local" 2>/dev/null || true
                     fi

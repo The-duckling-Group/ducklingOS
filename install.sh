@@ -1267,7 +1267,7 @@ EOF"
         arch-chroot "$MOUNT_POINT" systemctl enable NetworkManager.service
 
     ui_cmd "Enabling SDDM (KDE Display Manager)" \
-        arch-chroot "$MOUNT_POINT" systemctl enable sddm.service
+        bash -c "arch-chroot '$MOUNT_POINT' systemctl enable sddm.service && mkdir -p '${MOUNT_POINT}/etc/sddm.conf.d' && printf '[Theme]\nCurrent=breeze\n' > '${MOUNT_POINT}/etc/sddm.conf.d/kde_settings.conf'"
 
     if [ "$INSTALL_BLUETOOTH" -eq 1 ]; then
         ui_cmd "Enabling bluetooth service" \
