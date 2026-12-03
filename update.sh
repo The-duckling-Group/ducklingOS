@@ -571,7 +571,7 @@ main() {
         local deploy_script
         deploy_script='
             set -e
-            target_root="'"${TARGET_ROOT}"'"
+            target_root=""
             archive="'"${theme_archive}"'"
             tmp_dir="/tmp/ducklingos-theme-unpack"
             rm -rf "$tmp_dir" && mkdir -p "$tmp_dir"
@@ -628,11 +628,11 @@ main() {
             fi
 
             # 7. Apply to all real user home directories (UID >= 1000)
-            local passwd_file="${target_root}/etc/passwd"
+            passwd_file="${target_root}/etc/passwd"
             if [ -f "$passwd_file" ]; then
                 while IFS=: read -r u_name _ u_uid _ _ u_home _; do
                     if [ "$u_uid" -ge 1000 ] && [ "$u_uid" -lt 60000 ] && [ -d "${target_root}${u_home}" ]; then
-                        local user_dest="${target_root}${u_home}"
+                        user_dest="${target_root}${u_home}"
                         mkdir -p "$user_dest/.config" "$user_dest/.local/share"
                         cp -r "$theme_base/DE/xdg-config/"* "$user_dest/.config/" 2>/dev/null || true
                         cp -r "$theme_base/DE/xdg-data/"* "$user_dest/.local/share/" 2>/dev/null || true
