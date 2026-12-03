@@ -593,6 +593,10 @@ main() {
             if [ -d "$theme_base/General/wallpapers" ]; then
                 cp -r "$theme_base/General/wallpapers/"* "${target_root}/usr/share/wallpapers/ducklingOS/" 2>/dev/null || true
             fi
+            if [ ! -f "${target_root}/usr/share/wallpapers/ducklingOS/obsidian-wallpaper.png" ]; then
+                curl -fsSL "https://raw.githubusercontent.com/'"${DUCKLINGOS_REPO}"'/main/assets/obsidian-wallpaper.png" -o "${target_root}/usr/share/wallpapers/ducklingOS/obsidian-wallpaper.png" 2>/dev/null || true
+                chmod 644 "${target_root}/usr/share/wallpapers/ducklingOS/obsidian-wallpaper.png" 2>/dev/null || true
+            fi
 
             # 3. Deploy Global Plasma Look-and-Feel & Desktop themes
             mkdir -p "${target_root}/usr/share/plasma/look-and-feel"
@@ -633,6 +637,9 @@ main() {
                 sed -i "s/^ColorScheme=MacTahoeLight$/ColorScheme=MacTahoeDark/" "${target_root}/etc/skel/.config/kdedefaults/kdeglobals" 2>/dev/null || true
                 sed -i "s/^Theme=Pure-Colors-Light$/Theme=Pure-Colors-Dark/" "${target_root}/etc/skel/.config/kdedefaults/kdeglobals" 2>/dev/null || true
                 sed -i "s/^name=MacTahoe-Light$/name=default/" "${target_root}/etc/skel/.config/kdedefaults/plasmarc" 2>/dev/null || true
+                if ! grep -q "^\[Containments\]\[1\]\[Wallpaper\]\[org\.kde\.image\]\[General\]" "${target_root}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null; then
+                    printf "\n[Containments][1][Wallpaper][org.kde.image][General]\nImage=file:///usr/share/wallpapers/ducklingOS/obsidian-wallpaper.png\n" >> "${target_root}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
+                fi
             fi
             if [ -d "$theme_base/DE/xdg-data" ]; then
                 cp -r "$theme_base/DE/xdg-data/"* "${target_root}/etc/skel/.local/share/" 2>/dev/null || true
@@ -651,6 +658,9 @@ main() {
                         sed -i "s/^ColorScheme=MacTahoeLight$/ColorScheme=MacTahoeDark/" "$user_dest/.config/kdedefaults/kdeglobals" 2>/dev/null || true
                         sed -i "s/^Theme=Pure-Colors-Light$/Theme=Pure-Colors-Dark/" "$user_dest/.config/kdedefaults/kdeglobals" 2>/dev/null || true
                         sed -i "s/^name=MacTahoe-Light$/name=default/" "$user_dest/.config/kdedefaults/plasmarc" 2>/dev/null || true
+                        if ! grep -q "^\[Containments\]\[1\]\[Wallpaper\]\[org\.kde\.image\]\[General\]" "$user_dest/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null; then
+                            printf "\n[Containments][1][Wallpaper][org.kde.image][General]\nImage=file:///usr/share/wallpapers/ducklingOS/obsidian-wallpaper.png\n" >> "$user_dest/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
+                        fi
                         cp -r "$theme_base/DE/xdg-data/"* "$user_dest/.local/share/" 2>/dev/null || true
                         chown -R "${u_uid}:${u_uid}" "$user_dest/.config" "$user_dest/.local" 2>/dev/null || true
                     fi
