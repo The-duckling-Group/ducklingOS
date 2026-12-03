@@ -373,22 +373,24 @@ ui_cmd() {
         "${cmd[@]}" >> "$log_file" 2>&1 &
         local pid=$!
 
+        printf "\033[?25l"
         while kill -0 "$pid" 2>/dev/null; do
             local ch="${spin:$((i % 10)):1}"
-            printf "\r${lpad}\033[38;2;245;224;66m%s\033[0m \033[38;2;226;232;240m%s\033[0m" "$ch" "$cmd_desc"
+            printf "\r\033[K${lpad}\033[38;2;245;224;66m[%s]\033[0m \033[38;2;226;232;240m%s\033[0m" "$ch" "$cmd_desc"
             i=$((i + 1))
             sleep 0.1
         done
 
         wait "$pid"
         local status=$?
+        printf "\033[?25h"
         if [ $status -ne 0 ]; then
-            printf "\r${lpad}\033[38;2;248;113;113m✗\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
+            printf "\r\033[K${lpad}\033[38;2;248;113;113m[✗]\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
             ui_error "Failed with exit code $status. Last log lines:"
             tail -n 15 "$log_file" 2>/dev/null || true
             return $status
         fi
-        printf "\r${lpad}\033[38;2;74;222;128m✓\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
+        printf "\r\033[K${lpad}\033[38;2;74;222;128m[✓]\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$cmd_desc"
         return 0
     fi
 }
