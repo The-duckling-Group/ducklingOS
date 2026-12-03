@@ -479,42 +479,21 @@ fetch_latest_release_metadata() {
 # Step 1: Welcome Screen
 # ------------------------------------------------------------------------------
 step_welcome() {
-    ui_screen_header "System Diagnostics" 20
-    fetch_latest_release_metadata
+    ui_screen_header "Welcome" 7
+    fetch_latest_release_metadata &>/dev/null || true
 
-    if [ -d "/sys/firmware/efi/efivars" ]; then
-        ui_success "Boot Mode: UEFI (Optimal for Limine)"
-    else
-        ui_warn "Boot Mode: BIOS / Legacy CSM"
+    if ! ping -c 1 -W 2 archlinux.org &>/dev/null && [ "$DEV_MODE" -ne 1 ]; then
+        ui_warn "No active internet connection found. Please connect to the internet first."
     fi
-
-    local total_ram
-    total_ram=$(free -h 2>/dev/null | awk '/^Mem:/ {print $2}')
-    if [ -n "$total_ram" ]; then
-        ui_info "Memory: $total_ram detected"
-    fi
-
-    if ping -c 1 -W 2 archlinux.org &>/dev/null; then
-        ui_success "Network: Active internet connection verified"
-    else
-        if [ "$DEV_MODE" -eq 1 ]; then
-            ui_warn "Network: Offline (Simulating in Dev Mode)"
-        else
-            ui_warn "Network: No active internet connection found."
-        fi
-    fi
-
-    ui_info "Target Release: ${DISTRO_NAME} (v${DISTRO_MINI_VERSION} \"${DISTRO_CODENAME}\")"
 
     ui_footer_hint "enter continue  ·  ctrl+c exit"
 
     if [ "$TEST_PRESET" -eq 1 ]; then
-        ui_info "Preset enabled: Proceeding automatically."
         return 0
     fi
 
     echo ""
-    if ! ui_confirm "Ready to configure ${DISTRO_NAME}?"; then
+    if ! ui_confirm "Welcome, are you ready to configure your new favorite OS?"; then
         ui_warn "Installation cancelled by user."
         exit 0
     fi
