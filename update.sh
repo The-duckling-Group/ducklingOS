@@ -679,6 +679,48 @@ main() {
             bash -c "$deploy_script"
     fi
 
+    # Sync wallpaper packs (wallpapers/<PACKNAME>/<WALLPAPER>) from GitHub repo
+    local wallpaper_sync_script
+    wallpaper_sync_script='
+        set -e
+        repo="'"${DUCKLINGOS_REPO}"'"
+        dest_root="/usr/share/wallpapers/ducklingOS"
+        mkdir -p "$dest_root"
+        tree_json=$(curl -fsSL --max-time 15 "https://api.github.com/repos/${repo}/git/trees/main?recursive=1" 2>/dev/null || true)
+        [ -n "$tree_json" ] || exit 0
+        python3 - "$repo" "$dest_root" "$tree_json" <<'\''PY'\''
+import json, os, sys, urllib.parse, urllib.request
+
+repo, dest_root, raw = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    tree = json.loads(raw).get("tree", [])
+except Exception:
+    sys.exit(0)
+
+for item in tree:
+    if item.get("type") != "blob":
+        continue
+    rel = item.get("path", "")
+    if not rel.startswith("wallpapers/"):
+        continue
+    sub = rel[len("wallpapers/"):]
+    if not sub or ".." in sub.split("/"):
+        continue
+    target = os.path.join(dest_root, sub)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    if os.path.exists(target):
+        continue
+    url = f"https://raw.githubusercontent.com/{repo}/main/{urllib.parse.quote(rel)}"
+    try:
+        urllib.request.urlretrieve(url, target)
+        os.chmod(target, 0o644)
+    except Exception:
+        pass
+PY
+    '
+    run_step "Syncing ducklingOS wallpaper packs" \
+        bash -c "$wallpaper_sync_script"
+
     # Phase 5: Finalizing & Writing New Version State
     ui_progress_bar 5 5 "Phase 5/5: Finalizing Setup State..." "Recording updated version tag"
     if [ "$DEV_MODE" -eq 0 ]; then
