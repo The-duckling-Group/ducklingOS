@@ -308,11 +308,32 @@ run_step() {
         return 0
     fi
 
+    local log_file="/tmp/duckling-update.log"
+    local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+    local i=0
     if [ -n "$TARGET_ROOT" ]; then
-        arch-chroot "$TARGET_ROOT" "$@"
+        arch-chroot "$TARGET_ROOT" "$@" >> "$log_file" 2>&1 &
     else
-        "$@"
+        "$@" >> "$log_file" 2>&1 &
     fi
+    local pid=$!
+
+    while kill -0 "$pid" 2>/dev/null; do
+        local ch="${spin:$((i % 10)):1}"
+        printf "\r${lpad}\033[38;2;245;224;66m%s\033[0m \033[38;2;226;232;240m%s\033[0m" "$ch" "$desc"
+        i=$((i + 1))
+        sleep 0.1
+    done
+
+    wait "$pid"
+    local status=$?
+    if [ $status -ne 0 ]; then
+        printf "\r${lpad}\033[38;2;248;113;113m✗\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$desc"
+        tail -n 15 "$log_file" 2>/dev/null || true
+        return $status
+    fi
+    printf "\r${lpad}\033[38;2;74;222;128m✓\033[0m \033[38;2;226;232;240m%s\033[0m\n" "$desc"
+    return 0
 }
 
 # ==============================================================================
@@ -534,7 +555,7 @@ main() {
 
     if [ -n "$theme_url" ] && { [ "$INSTALL_MODE" -eq 1 ] || [ "$FORCE_UPDATE" -eq 1 ] || [ "$theme_ver" != "$current_theme_ver" ]; }; then
         ui_progress_bar 4 5 "Phase 4/5: Deploying ducklingOS KDE Plasma Theme..." "Setting up Obsidian panel, wallpapers, icon themes & start menu"
-        local theme_archive="/tmp/ducklingos-kde-theme.tar.gz"
+        local theme_archive="/var/cache/ducklingos-kde-theme.tar.gz"
         local host_theme_archive="${TARGET_ROOT}${theme_archive}"
         rm -f "$host_theme_archive"
         run_step "Downloading KDE Theme (v${theme_ver})" \
