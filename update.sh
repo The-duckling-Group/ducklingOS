@@ -426,6 +426,21 @@ fetch_remote_manifest() {
 # ==============================================================================
 
 main() {
+    # Self-update /usr/local/bin/ducklingos-update on normal updates
+    if [ "$INSTALL_MODE" -eq 0 ] && [ "$DEV_MODE" -eq 0 ] && [ "${DUCKLINGOS_SELF_UPDATED:-0}" -ne 1 ]; then
+        local self_bin="/usr/local/bin/ducklingos-update"
+        local tmp_self="/tmp/ducklingos-update.new"
+        if curl -fsSL --max-time 10 "https://raw.githubusercontent.com/${DUCKLINGOS_REPO}/main/update.sh" -o "$tmp_self" 2>/dev/null && [ -s "$tmp_self" ]; then
+            if [ ! -f "$self_bin" ] || ! cmp -s "$tmp_self" "$self_bin"; then
+                mv "$tmp_self" "$self_bin"
+                chmod +x "$self_bin"
+                export DUCKLINGOS_SELF_UPDATED=1
+                exec "$self_bin" "$@"
+            fi
+            rm -f "$tmp_self"
+        fi
+    fi
+
     read_local_state
 
     # Screen 1: Welcome & Check
