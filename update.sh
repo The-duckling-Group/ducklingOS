@@ -626,6 +626,7 @@ main() {
             if [ -d "$theme_base/DE/xdg-config" ]; then
                 cp -r "$theme_base/DE/xdg-config/"* "${target_root}/etc/skel/.config/" 2>/dev/null || true
                 sed -i 's|/home/duckling/Downloads/duckling.png|/usr/share/pixmaps/duckling.png|g' "${target_root}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
+                sed -i '/^\[PlasmaViews\]\[Panel 2[57]\]$/a panelOpacity=2' "${target_root}/etc/skel/.config/plasmashellrc" 2>/dev/null || true
             fi
             if [ -d "$theme_base/DE/xdg-data" ]; then
                 cp -r "$theme_base/DE/xdg-data/"* "${target_root}/etc/skel/.local/share/" 2>/dev/null || true
@@ -640,6 +641,7 @@ main() {
                         mkdir -p "$user_dest/.config" "$user_dest/.local/share"
                         cp -r "$theme_base/DE/xdg-config/"* "$user_dest/.config/" 2>/dev/null || true
                         sed -i 's|/home/duckling/Downloads/duckling.png|/usr/share/pixmaps/duckling.png|g' "$user_dest/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true
+                        sed -i '/^\[PlasmaViews\]\[Panel 2[57]\]$/a panelOpacity=2' "$user_dest/.config/plasmashellrc" 2>/dev/null || true
                         cp -r "$theme_base/DE/xdg-data/"* "$user_dest/.local/share/" 2>/dev/null || true
                         chown -R "${u_uid}:${u_uid}" "$user_dest/.config" "$user_dest/.local" 2>/dev/null || true
                     fi
