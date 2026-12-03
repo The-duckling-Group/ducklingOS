@@ -879,19 +879,15 @@ step_review() {
 
     gum style \
         --foreground "$OMARCHY_ITEM" \
-        "${lpad}Distribution:   ${DISTRO_FULL_NAME}" \
-        "${lpad}Install Mode:   ${mode_label}" \
-        "${lpad}Hostname:       ${SYSTEM_HOSTNAME}" \
-        "${lpad}Locale:         ${SYSTEM_LOCALE}" \
-        "${lpad}Keymap:         ${SYSTEM_KEYMAP}" \
+        "${lpad}System:         ${DISTRO_FULL_NAME}" \
+        "${lpad}Computer Name:  ${SYSTEM_HOSTNAME}" \
+        "${lpad}Language:       ${SYSTEM_LOCALE}" \
+        "${lpad}Keyboard:       ${SYSTEM_KEYMAP}" \
         "${lpad}Timezone:       ${SYSTEM_TIMEZONE}" \
-        "${lpad}Primary User:   ${USER_NAME} (${USER_REALNAME}) [sudo: YES]" \
+        "${lpad}User:           ${USER_NAME} (${USER_REALNAME})" \
         "${lpad}Extra Users:    ${extra_user_summary}" \
-        "${lpad}Target Disk:    ${TARGET_DISK} (${TARGET_PARTITION_MODE})" \
-        "${lpad}Filesystem:     ${TARGET_FILESYSTEM^^}" \
-        "${lpad}Swap Strategy:  ${SWAP_TYPE}" \
-        "${lpad}Kernel:         ${SYSTEM_KERNEL}" \
-        "${lpad}Gaming Suite:   $([ "$INSTALL_GAMING" -eq 1 ] && echo " Yes (Steam, Proton/ProtonUp, Heroic, Lutris, MangoHud)" || echo " No")" \
+        "${lpad}Target Disk:    ${TARGET_DISK}" \
+        "${lpad}Gaming Suite:   $([ "$INSTALL_GAMING" -eq 1 ] && echo " Yes" || echo " No")" \
         "${lpad}Developer Tools:$([ "$INSTALL_DEV_TOOLS" -eq 1 ] && echo " Yes" || echo " No")" \
         "${lpad}Bluetooth:      $([ "$INSTALL_BLUETOOTH" -eq 1 ] && echo " Yes" || echo " No")"
 
