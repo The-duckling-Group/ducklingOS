@@ -1037,6 +1037,7 @@ step_install() {
         "ttf-jetbrains-mono-nerd"
         "noto-fonts"
         "papirus-icon-theme"
+        "gum"
     )
 
     if [ "$TARGET_FILESYSTEM" = "btrfs" ]; then
@@ -1077,32 +1078,42 @@ step_install() {
         )
     fi
 
-    ui_cmd "Running pacstrap with ${#base_pkgs[@]} packages" \
+    ui_cmd "Installing your new favorite features" \
         pacstrap -K "$MOUNT_POINT" "${base_pkgs[@]}"
 
-    ui_cmd "Generating /etc/fstab" \
+    ui_cmd "Preparing system storage layout" \
         bash -c "genfstab -U '$MOUNT_POINT' >> '${MOUNT_POINT}/etc/fstab'"
 
     # Phase 3: Localization & Network
     ui_progress_bar 3 6 "Configuring Localization & Network..." "Tip: Super + Return launches your terminal"
 
-    ui_cmd "Setting timezone to $SYSTEM_TIMEZONE" \
+    ui_cmd "Setting timezone" \
         arch-chroot "$MOUNT_POINT" ln -sf "/usr/share/zoneinfo/$SYSTEM_TIMEZONE" /etc/localtime
 
-    ui_cmd "Synchronizing hardware clock" \
+    ui_cmd "Synchronizing clock" \
         arch-chroot "$MOUNT_POINT" hwclock --systohc
 
-    ui_cmd "Configuring /etc/locale.gen" \
+    ui_cmd "Preparing language settings" \
         bash -c "sed -i 's/^#\(${SYSTEM_LOCALE}\)/\1/' '${MOUNT_POINT}/etc/locale.gen' || echo '${SYSTEM_LOCALE} UTF-8' >> '${MOUNT_POINT}/etc/locale.gen'"
 
-    ui_cmd "Generating locales" \
+    ui_cmd "Applying language settings" \
         arch-chroot "$MOUNT_POINT" locale-gen
 
-    ui_cmd "Writing /etc/locale.conf" \
+    ui_cmd "Saving language configuration" \
         bash -c "echo 'LANG=${SYSTEM_LOCALE}' > '${MOUNT_POINT}/etc/locale.conf'"
 
-    ui_cmd "Writing /etc/vconsole.conf" \
-        bash -c "echo 'KEYMAP=${SYSTEM_KEYMAP}' > '${MOUNT_POINT}/etc/vconsole.conf'"
+    local x11_layout="$SYSTEM_KEYMAP"
+    case "$SYSTEM_KEYMAP" in
+        de-latin1*) x11_layout="de" ;;
+        sg-latin1*) x11_layout="ch" ;;
+        uk*)        x11_layout="gb" ;;
+    esac
+
+    ui_cmd "Applying keyboard layout" \
+        bash -c "echo 'KEYMAP=${SYSTEM_KEYMAP}' > '${MOUNT_POINT}/etc/vconsole.conf' && \
+        mkdir -p '${MOUNT_POINT}/etc/X11/xorg.conf.d' '${MOUNT_POINT}/etc/skel/.config' && \
+        printf 'Section \"InputClass\"\n    Identifier \"system-keyboard\"\n    MatchIsKeyboard \"on\"\n    Option \"XkbLayout\" \"%s\"\nEndSection\n' '${x11_layout}' > '${MOUNT_POINT}/etc/X11/xorg.conf.d/00-keyboard.conf' && \
+        printf '[Layout]\nLayoutList=%s\nUse=true\n' '${x11_layout}' > '${MOUNT_POINT}/etc/skel/.config/kxkbrc'"
 
     ui_cmd "Writing /etc/hostname" \
         bash -c "echo '${SYSTEM_HOSTNAME}' > '${MOUNT_POINT}/etc/hostname'"
