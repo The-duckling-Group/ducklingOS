@@ -515,10 +515,11 @@ main() {
     fi
 
     # Ensure ducklingRepo is configured in pacman.conf once the repo DB is live
-    local pacman_conf="${TARGET_ROOT}/etc/pacman.conf"
+    local pacman_conf="/etc/pacman.conf"
+    local host_pacman_conf="${TARGET_ROOT}${pacman_conf}"
     local repo_arch
     repo_arch=$(uname -m)
-    if [ -f "$pacman_conf" ] && ! grep -q "^\[ducklingRepo\]" "$pacman_conf"; then
+    if [ -f "$host_pacman_conf" ] && ! grep -q "^\[ducklingRepo\]" "$host_pacman_conf"; then
         if curl -fsI --max-time 5 "https://the-duckling-group.github.io/ducklingRepo/${repo_arch}/ducklingRepo.db" >/dev/null 2>&1; then
             run_step "Adding ducklingRepo to pacman.conf" \
                 bash -c "printf '\n[ducklingRepo]\nSigLevel = Optional TrustAll\nServer = https://the-duckling-group.github.io/ducklingRepo/\$arch\n' >> '$pacman_conf'"
