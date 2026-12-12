@@ -53,11 +53,6 @@ export SYSTEM_HOSTNAME="ducklingos"
 export USER_NAME=""
 export USER_REALNAME=""
 export USER_PASSWORD=""
-export ROOT_PASSWORD=""
-export ROOT_PASSWORD_SAME_AS_USER=1
-
-# Extra Users Array (format: username:fullname:sudo:password)
-export EXTRA_USERS=()
 
 # Storage Defaults
 export TARGET_DISK=""
@@ -612,26 +607,23 @@ step_network() {
 }
 
 # ------------------------------------------------------------------------------
-# Step 4: User Accounts & Extra Users
+# Step 4: User Account
 # ------------------------------------------------------------------------------
 step_users() {
-    ui_screen_header "User Accounts & Security" 18
+    ui_screen_header "User Account & Security" 18
 
     if [ "$TEST_PRESET" -eq 1 ]; then
         USER_NAME="duckling"
         USER_REALNAME="Duckling User"
         USER_PASSWORD="devpassword123"
-        ROOT_PASSWORD="devpassword123"
-        ROOT_PASSWORD_SAME_AS_USER=1
-        EXTRA_USERS=("guest:Guest User:no:guest123")
         return 0
     fi
 
     while true; do
-        USER_NAME=$(ui_input "Primary Username:" "e.g. duckling, obsidian, user" "")
+        USER_NAME=$(ui_input "Username:" "e.g. duckling, obsidian, user" "")
         if [[ "$USER_NAME" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
             if [ "$USER_NAME" = "root" ]; then
-                ui_error "Primary user cannot be 'root'."
+                ui_error "User cannot be 'root'."
             else
                 break
             fi
@@ -654,84 +646,11 @@ step_users() {
         pass_confirm=$(ui_password "Confirm Password:" "Re-type password")
 
         if [ "$USER_PASSWORD" = "$pass_confirm" ]; then
-            ui_success "Password confirmed for '$USER_NAME'."
+            ui_success "Password confirmed for '$USER_NAME' (also used for root)."
             break
         else
             ui_error "Passwords do not match. Please try again."
         fi
-    done
-
-    echo ""
-    if ui_confirm "Use the same password for 'root' (Superuser)?"; then
-        ROOT_PASSWORD_SAME_AS_USER=1
-        ROOT_PASSWORD="$USER_PASSWORD"
-        ui_success "Root will share the password with '$USER_NAME'."
-    else
-        ROOT_PASSWORD_SAME_AS_USER=0
-        while true; do
-            ROOT_PASSWORD=$(ui_password "Root Password:" "Enter root password")
-            if [ -z "$ROOT_PASSWORD" ]; then
-                ui_error "Root password cannot be empty."
-                continue
-            fi
-            local root_confirm
-            root_confirm=$(ui_password "Confirm Root Password:" "Re-type root password")
-            if [ "$ROOT_PASSWORD" = "$root_confirm" ]; then
-                ui_success "Root password verified."
-                break
-            else
-                ui_error "Passwords do not match."
-            fi
-        done
-    fi
-
-    EXTRA_USERS=()
-    echo ""
-    while true; do
-        if ! ui_confirm "Would you like to add an extra user?" "Yes" "No"; then
-            break
-        fi
-
-        local ex_user=""
-        local ex_fullname=""
-        local ex_pass=""
-        local ex_sudo="no"
-
-        while true; do
-            ex_user=$(ui_input "Extra Username:" "e.g. guest, work" "")
-            if [[ "$ex_user" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
-                if [ "$ex_user" = "$USER_NAME" ] || [ "$ex_user" = "root" ]; then
-                    ui_error "Username '$ex_user' already exists or is reserved."
-                else
-                    break
-                fi
-            else
-                ui_error "Invalid username. Lowercase alphanumeric only."
-            fi
-        done
-
-        ex_fullname=$(ui_input "Display Name:" "Full Name for $ex_user" "$ex_user")
-
-        while true; do
-            ex_pass=$(ui_password "Password for '$ex_user':" "Enter password")
-            local ex_confirm
-            ex_confirm=$(ui_password "Confirm Password:" "Re-type password")
-            if [ "$ex_pass" = "$ex_confirm" ] && [ -n "$ex_pass" ]; then
-                break
-            else
-                ui_error "Passwords do not match."
-            fi
-        done
-
-        if ui_confirm "Grant administrator (sudo) privileges to '$ex_user'?" "Yes" "No"; then
-            ex_sudo="yes"
-        else
-            ex_sudo="no"
-        fi
-
-        EXTRA_USERS+=("${ex_user}:${ex_fullname}:${ex_sudo}:${ex_pass}")
-        ui_success "Added extra user: $ex_user (sudo: $ex_sudo)"
-        echo ""
     done
 
     ui_footer_hint
@@ -857,18 +776,6 @@ step_software() {
 step_review() {
     ui_screen_header "Installation Review" 20
 
-    local extra_user_summary="None"
-    if [ ${#EXTRA_USERS[@]} -gt 0 ]; then
-        local names=()
-        for u in "${EXTRA_USERS[@]}"; do
-            local uname usudo
-            uname=$(echo "$u" | cut -d':' -f1)
-            usudo=$(echo "$u" | cut -d':' -f3)
-            names+=("${uname} (sudo:${usudo})")
-        done
-        extra_user_summary=$(IFS=', '; echo "${names[*]}")
-    fi
-
     local mode_label="LIVE (Changes will be written to disk)"
     if [ "$DEV_MODE" -eq 1 ]; then
         mode_label="⚡ DEV SIMULATION (Dry-run mode) ⚡"
@@ -885,7 +792,6 @@ step_review() {
         "${lpad}Keyboard:       ${SYSTEM_KEYMAP}" \
         "${lpad}Timezone:       ${SYSTEM_TIMEZONE}" \
         "${lpad}User:           ${USER_NAME} (${USER_REALNAME})" \
-        "${lpad}Extra Users:    ${extra_user_summary}" \
         "${lpad}Target Disk:    ${TARGET_DISK}" \
         "${lpad}Gaming Suite:   $([ "$INSTALL_GAMING" -eq 1 ] && echo " Yes" || echo " No")" \
         "${lpad}Developer Tools:$([ "$INSTALL_DEV_TOOLS" -eq 1 ] && echo " Yes" || echo " No")" \
@@ -1148,9 +1054,9 @@ EOF"
     fi
 
     ui_cmd "Setting root password" \
-        bash -c "echo 'root:${ROOT_PASSWORD}' | arch-chroot '$MOUNT_POINT' chpasswd"
+        bash -c "echo 'root:${USER_PASSWORD}' | arch-chroot '$MOUNT_POINT' chpasswd"
 
-    ui_cmd "Creating primary user $USER_NAME" \
+    ui_cmd "Creating user $USER_NAME" \
         arch-chroot "$MOUNT_POINT" useradd -m -g users -G wheel,storage,power,audio,video -s "$user_shell" -c "$USER_REALNAME" "$USER_NAME"
 
     ui_cmd "Setting password for $USER_NAME" \
@@ -1162,27 +1068,6 @@ EOF"
 Defaults timestamp_timeout=30
 EOF
 chmod 0440 '${MOUNT_POINT}/etc/sudoers.d/10-duckling-wheel'"
-
-    if [ ${#EXTRA_USERS[@]} -gt 0 ]; then
-        for entry in "${EXTRA_USERS[@]}"; do
-            local e_user e_fullname e_sudo e_pass
-            e_user=$(echo "$entry" | cut -d':' -f1)
-            e_fullname=$(echo "$entry" | cut -d':' -f2)
-            e_sudo=$(echo "$entry" | cut -d':' -f3)
-            e_pass=$(echo "$entry" | cut -d':' -f4)
-
-            local extra_groups="users"
-            if [ "$e_sudo" = "yes" ]; then
-                extra_groups="users,wheel,storage,power,audio,video"
-            fi
-
-            ui_cmd "Creating extra user account: $e_user" \
-                arch-chroot "$MOUNT_POINT" useradd -m -g users -G "$extra_groups" -s "$user_shell" -c "$e_fullname" "$e_user"
-
-            ui_cmd "Setting password for $e_user" \
-                bash -c "echo '${e_user}:${e_pass}' | arch-chroot '$MOUNT_POINT' chpasswd"
-        done
-    fi
 
     # Phase 5: ducklingOS Branding & Memory Optimization
     ui_progress_bar 5 6 "Applying ${DISTRO_NAME} Theme & Branding..." "Tip: Super + W closes the focused window"
@@ -1377,8 +1262,7 @@ Hostname: $SYSTEM_HOSTNAME
 Locale: $SYSTEM_LOCALE
 Keymap: $SYSTEM_KEYMAP
 Timezone: $SYSTEM_TIMEZONE
-Primary User: $USER_NAME ($USER_REALNAME)
-Extra Users Count: ${#EXTRA_USERS[@]}
+User: $USER_NAME ($USER_REALNAME)
 Disk: $TARGET_DISK
 Filesystem: $TARGET_FILESYSTEM
 Kernel: $SYSTEM_KERNEL
